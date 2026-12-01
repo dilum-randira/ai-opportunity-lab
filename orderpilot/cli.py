@@ -8,11 +8,21 @@ from .core import draft_orders
 MAX_INPUT_BYTES = 1024 * 1024
 
 
+def _reject_duplicate_keys(pairs):
+    """Reject ambiguous JSON objects instead of silently keeping the last key."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key!r}")
+        result[key] = value
+    return result
+
+
 def _load(path: str):
     file = Path(path)
     if file.stat().st_size > MAX_INPUT_BYTES:
         raise ValueError(f"input too large: {file.name}")
-    return json.loads(file.read_text(encoding="utf-8"))
+    return json.loads(file.read_text(encoding="utf-8"), object_pairs_hook=_reject_duplicate_keys)
 
 
 def main() -> int:
